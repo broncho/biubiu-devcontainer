@@ -1,0 +1,139 @@
+services:
+  nacos:
+    image: nacos/nacos-server:${NACOS_VERSION:-v3.2.2}
+    container_name: nacos
+    profiles: ["nacos"]
+    restart: unless-stopped
+    environment:
+      - PREFER_HOST_MODE=hostname
+      - MODE=standalone
+      - NACOS_AUTH_IDENTITY_KEY=${NACOS_AUTH_IDENTITY_KEY:-serverIdentity}
+      - NACOS_AUTH_IDENTITY_VALUE=${NACOS_AUTH_IDENTITY_VALUE:-security}
+      - NACOS_AUTH_TOKEN=${NACOS_AUTH_TOKEN:-VGhpc0lzTXlDdXN0b21TZWNyZXRLZXkwMTIzNDU2Nzg=}
+    volumes:
+      # 如需自定义，将 application.properties 放入 conf/nacos/ 后取消下一行注释
+      # - ./conf/nacos/application.properties:/home/nacos/conf/application.properties
+      - ./data/nacos/data:/home/nacos/data
+      - ./data/nacos/logs:/home/nacos/logs
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "8080:8080"
+
+  redis:
+    image: redis/redis-stack:${REDIS_VERSION:-latest}
+    container_name: redis
+    profiles: ["redis"]
+    restart: unless-stopped
+    environment:
+      - REDIS_ARGS=${REDIS_ARGS:---requirepass redis}
+    volumes:
+      - ./conf/redis/redis.conf:/redis-stack.conf
+      - ./data/redis/data:/data
+      - ./data/redis/logs:/logs
+    ports:
+      - "6379:6379"
+      - "8001:8001"
+
+  mysql:
+    image: mysql:${MYSQL_VERSION:-8.0.26}
+    container_name: mysql
+    profiles: ["mysql"]
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-docker4compose}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-biubiu}
+      - MYSQL_USER=${MYSQL_USER:-biubiu}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-biubiu}
+      - TZ=${TZ:-Asia/Shanghai}
+    volumes:
+      - ./conf/mysql/my.cnf:/etc/my.cnf
+      - ./data/mysql/data:/var/lib/mysql
+      - ./data/mysql/logs:/var/log/mysql
+    ports:
+      - "3306:3306"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+
+  emqx:
+    image: ${EMQX_IMAGE:-emqx/emqx}:${EMQX_VERSION:-6.2.2}
+    container_name: emqx
+    profiles: ["emqx"]
+    restart: unless-stopped
+    environment:
+      - EMQX_NODE_NAME=${EMQX_NODE_NAME:-emqx@127.0.0.1}
+      - EMQX_DASHBOARD__DEFAULT_PASSWORD=${EMQX_DASHBOARD_PASSWORD:-public}
+    volumes:
+      # 如需自定义，将配置文件放入 conf/emqx/ 后按文件挂载，勿挂载空目录覆盖 /opt/emqx/etc
+      # - ./conf/emqx/emqx.conf:/opt/emqx/etc/emqx.conf
+      - ./data/emqx/data:/opt/emqx/data
+      - ./data/emqx/logs:/opt/emqx/log
+    ports:
+      - "1883:1883"
+      - "8083:8083"
+      - "8084:8084"
+      - "8883:8883"
+      - "18083:18083"
+
+  dbx:
+    image: ${DBX_IMAGE:-docker.cnb.cool/dbxio.com/dbx:latest}
+    container_name: dbx
+    profiles: ["dbx"]
+    restart: unless-stopped
+    volumes:
+      # 如需自定义配置，将文件放入 conf/dbx/ 后按需挂载
+      # - ./conf/dbx:/app/conf
+      - ./data/dbx/data:/app/data
+      - ./data/dbx/logs:/app/logs
+    ports:
+      - "4224:4224"
+
+  tdb:
+    image: ${TDB_IMAGE:-docker.xuanyuan.run/tdengine/tdengine}:${TDB_VERSION:-3.3.6.13}
+    container_name: tdb
+    profiles: ["tdb"]
+    restart: unless-stopped
+    volumes:
+      # 如需自定义，将 taos.cfg 放入 conf/tdb/ 后取消下一行注释
+      # - ./conf/tdb/taos.cfg:/etc/taos/taos.cfg
+      - ./data/tdb/data:/var/lib/taos
+      - ./data/tdb/logs:/var/log/taos
+    ports:
+      - "6030:6030"
+      - "6041:6041"
+      - "6043:6043"
+      - "6060:6060"
+      - "6044-6049:6044-6049"
+      - "6044-6045:6044-6045/udp"
+      - "6050:6050"
+      - "6055:6055"
+
+  timescaledb:
+    image: ${TIMESCALEDB_IMAGE:-45vn4dlrv38xcy7ke9.xuanyuan.run/timescale/timescaledb}:${TIMESCALEDB_VERSION:-latest-pg16}
+    container_name: timescaledb
+    profiles: ["timescaledb"]
+    restart: unless-stopped
+    environment:
+      - POSTGRES_PASSWORD=${TIMESCALEDB_PASSWORD:-postgres}
+      - POSTGRES_USER=${TIMESCALEDB_USER:-postgres}
+      - POSTGRES_DB=${TIMESCALEDB_DB:-tsdb}
+      - TZ=${TZ:-Asia/Shanghai}
+      - TS_TUNE_MEMORY=${TIMESCALEDB_TUNE_MEMORY:-4GB}
+      - TS_TUNE_NUM_CPUS=${TIMESCALEDB_TUNE_NUM_CPUS:-2}
+    volumes:
+      # 如需自定义，将 postgresql.conf 放入 conf/timescaledb/ 后取消下一行注释
+      # - ./conf/timescaledb/postgresql.conf:/etc/postgresql/postgresql.conf
+      - ./data/timescaledb/data:/var/lib/postgresql/data
+      - ./data/timescaledb/logs:/var/log/postgresql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TIMESCALEDB_USER:-postgres} -d ${TIMESCALEDB_DB:-tsdb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
