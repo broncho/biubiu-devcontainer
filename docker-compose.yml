@@ -137,3 +137,29 @@ services:
       options:
         max-size: "50m"
         max-file: "3"
+
+  rabbitmq:
+    image: ${RABBITMQ_IMAGE:-rabbitmq}:${RABBITMQ_VERSION:-4.4.1-management}
+    container_name: rabbitmq
+    hostname: rabbitmq
+    profiles: ["rabbitmq"]
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER:-biubiu}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS:-biubiu}
+      - RABBITMQ_DEFAULT_VHOST=${RABBITMQ_DEFAULT_VHOST:-/}
+    volumes:
+      - ./conf/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+      - ./conf/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins
+      - ./data/rabbitmq/data:/var/lib/rabbitmq
+      - ./data/rabbitmq/logs:/var/log/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 40s

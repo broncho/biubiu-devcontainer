@@ -13,6 +13,7 @@
 | DBX | `dbx` | DBX 服务 | `4224` |
 | TDengine | `tdb` | 时序数据库 | `6030`、`6041`、`6043`、`6060`、`6044-6049`、`6050`、`6055` |
 | TimescaleDB | `timescaledb` | PostgreSQL 时序扩展 | `5432` |
+| RabbitMQ | `rabbitmq` | AMQP 消息队列（含 Management） | `5672`、`15672`（管理控制台） |
 
 ### 默认访问信息
 
@@ -25,6 +26,7 @@
 | DBX | `127.0.0.1:4224` |
 | TDengine | Native `6030` / REST `6041`，`root` / `taosdata` |
 | TimescaleDB | `127.0.0.1:5432`，`postgres` / `postgres`，库 `tsdb` |
+| RabbitMQ | AMQP `127.0.0.1:5672`；管理控制台 http://127.0.0.1:15672 ，`biubiu` / `biubiu`，vhost `/` |
 
 完整变量见 `.env.example`。
 
@@ -50,7 +52,7 @@ docker compose ps
 
 ```env
 # 全部
-COMPOSE_PROFILES=nacos,redis,mysql,emqx,dbx,tdb,timescaledb
+COMPOSE_PROFILES=nacos,redis,mysql,emqx,dbx,tdb,timescaledb,rabbitmq
 
 # 仅部分
 COMPOSE_PROFILES=nacos,redis,mysql
@@ -84,6 +86,7 @@ biubiu-devcontainer/
 
 - 修改 `COMPOSE_PROFILES` 后需 `down` 再 `up`，已运行服务不会自动停止。
 - MySQL 的库名/用户等仅在**首次初始化** `data/mysql/data` 时生效。
+- RabbitMQ 的默认用户、密码、vhost 仅在**首次初始化** `data/rabbitmq/data` 时生效。镜像标签使用 `4.4.1-management`（代理版本 4.4.1，并启用管理插件）。节点名依赖 `hostname: rabbitmq`，数据目录已持久化时不要改主机名。
 - 自定义配置放入 `conf/<服务>/` 后，在 `docker-compose.yml` 中**按文件**挂载；勿将空目录挂到容器默认 `etc/conf` 路径。
 
 ---
